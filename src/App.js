@@ -1,13 +1,13 @@
 import React, { useState, useEffect } from 'react';
 
-// Función para reducir el tamaño y peso de la imagen
+// Achica la imagen y baja la calidad para que el envío sea rápido
 const optimizarImagen = (archivoBase64) => {
   return new Promise((resolve) => {
     const img = new Image();
     img.src = archivoBase64;
     img.onload = () => {
       const canvas = document.createElement('canvas');
-      const MAX_WIDTH = 800; // Ancho máximo para que el correo no pese tanto
+      const MAX_WIDTH = 700; 
       let width = img.width;
       let height = img.height;
 
@@ -21,8 +21,8 @@ const optimizarImagen = (archivoBase64) => {
       const ctx = canvas.getContext('2d');
       ctx.drawImage(img, 0, 0, width, height);
 
-      // Convertimos a JPEG con calidad 0.7 (70%) para que sea muy liviano
-      const resultado = canvas.toDataURL('image/jpeg', 0.7);
+      // Calidad 0.6 para balance ideal entre nitidez y peso
+      const resultado = canvas.toDataURL('image/jpeg', 0.6);
       resolve(resultado);
     };
   });
@@ -36,14 +36,7 @@ function App() {
   const [email, setEmail] = useState('');
   const [telefono, setTelefono] = useState('');
   const [items, setItems] = useState([{ 
-    id: Date.now(), 
-    tipo: 'Ventana', 
-    nombrePersonalizado: '', 
-    ancho: '', 
-    alto: '', 
-    doble_cara: false, 
-    comentario: '', 
-    foto: null 
+    id: Date.now(), tipo: 'Ventana', nombrePersonalizado: '', ancho: '', alto: '', doble_cara: false, comentario: '', foto: null 
   }]);
   const [totalGeneral, setTotalGeneral] = useState('0');
   const [enviando, setEnviando] = useState(false);
@@ -52,12 +45,10 @@ function App() {
     setItems(items.map(item => item.id === id ? { ...item, [campo]: valor } : item));
   };
 
-  // Función de manejo de foto actualizada con OPTIMIZACIÓN
   const manejarFoto = (id, archivo) => {
     if (!archivo) return;
     const reader = new FileReader();
     reader.onloadend = async () => {
-      // Optimizamos la imagen antes de guardarla en el estado
       const fotoOptimizada = await optimizarImagen(reader.result);
       actualizarItem(id, 'foto', fotoOptimizada);
     };
@@ -119,7 +110,7 @@ function App() {
   return (
     <div style={{ padding: '15px', fontFamily: 'Arial', backgroundColor: '#f0f4f8', minHeight: '100vh' }}>
       <div style={{ backgroundColor: 'white', padding: '15px', borderRadius: '15px', marginBottom: '20px', boxShadow: '0 2px 5px rgba(0,0,0,0.1)' }}>
-        <p>👤 Trabajador: <b>{usuarioLogueado}</b></p>
+        <p>Trabajador: <b>{usuarioLogueado}</b></p>
         <input placeholder="Cliente *" value={nombre} onChange={e => setNombre(e.target.value)} style={inputS} />
         <input placeholder="Dirección *" value={direccion} onChange={e => setDireccion(e.target.value)} style={inputS} />
         <input placeholder="Email *" value={email} onChange={e => setEmail(e.target.value)} style={inputS} />
@@ -128,5 +119,49 @@ function App() {
 
       {items.map((item, index) => (
         <div key={item.id} style={{ backgroundColor: 'white', padding: '15px', borderRadius: '15px', marginBottom: '15px', borderLeft: '5px solid #005f8d', position: 'relative' }}>
-          <button onClick={() => items.length > 1 && setItems(items.filter(i => i.id !== item.id))} style={{ position: 'absolute', right: '10px', top: '10px', border: 'none', background: 'none', color: 'red' }}>✕</button>
-          <p style={{ fontWeight:
+          <button onClick={() => items.length > 1 && setItems(items.filter(i => i.id !== item.id))} style={{ position: 'absolute', right: '10px', top: '10px', border: 'none', background: 'none', color: 'red' }}>X</button>
+          <p style={{ fontWeight: 'bold', color: '#005f8d' }}>ITEM #{index + 1}</p>
+          
+          <select value={item.tipo} onChange={e => actualizarItem(item.id, 'tipo', e.target.value)} style={inputS}>
+            <option value="Ventana">Ventana</option>
+            <option value="Panel">Panel</option>
+            <option value="Puerta">Puerta</option>
+            <option value="Otro">Otro (Especificar)</option>
+          </select>
+
+          {item.tipo === 'Otro' && (
+            <input placeholder="Que es?" value={item.nombrePersonalizado} onChange={e => actualizarItem(item.id, 'nombrePersonalizado', e.target.value)} style={inputS} />
+          )}
+
+          <div style={{ display: 'flex', gap: '10px' }}>
+            <input placeholder="Ancho" value={item.ancho} onChange={e => actualizarItem(item.id, 'ancho', e.target.value)} style={inputS} />
+            <input placeholder="Alto" value={item.alto} onChange={e => actualizarItem(item.id, 'alto', e.target.value)} style={inputS} />
+          </div>
+
+          <label style={{ display: 'block', marginBottom: '10px', fontSize: '14px' }}>
+            <input type="checkbox" checked={item.doble_cara} onChange={e => actualizarItem(item.id, 'doble_cara', e.target.checked)} /> Limpieza Doble Cara (x2)
+          </label>
+
+          <input placeholder="Comentario opcional..." value={item.comentario} onChange={e => actualizarItem(item.id, 'comentario', e.target.value)} style={{ ...inputS, fontSize: '12px' }} />
+
+          <label style={{ display: 'block', backgroundColor: item.foto ? '#c6f6d5' : '#e2e8f0', padding: '10px', borderRadius: '8px', textAlign: 'center', cursor: 'pointer' }}>
+            {item.foto ? 'Foto Lista' : 'Abrir Camara'}
+            <input type="file" accept="image/*" capture="environment" onChange={e => manejarFoto(item.id, e.target.files[0])} style={{ display: 'none' }} />
+          </label>
+        </div>
+      ))}
+
+      <button onClick={() => setItems([...items, { id: Date.now(), tipo: 'Ventana', nombrePersonalizado: '', ancho: '', alto: '', doble_cara: false, comentario: '', foto: null }])} style={{ width: '100%', padding: '12px', marginBottom: '20px', borderRadius: '10px', border: '1px dashed #005f8d', color: '#005f8d', background: 'none', fontWeight: 'bold' }}>+ Agregar Item</button>
+      
+      <div style={{ backgroundColor: '#0f172a', color: 'white', padding: '20px', borderRadius: '15px', textAlign: 'center' }}>
+        <h2 style={{ margin: 0 }}>TOTAL: {totalGeneral} m2</h2>
+      </div>
+
+      <button onClick={enviarReporte} disabled={enviando} style={{ width: '100%', padding: '20px', borderRadius: '35px', border: 'none', backgroundColor: enviando ? '#ccc' : '#005f8d', color: 'white', fontWeight: 'bold', marginTop: '15px' }}>
+        {enviando ? 'Enviando...' : 'ENVIAR REPORTE'}
+      </button>
+    </div>
+  );
+}
+
+export default App;
